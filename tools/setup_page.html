@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Media Gen setup</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f1;--card:#fff;--ink:#1d2320;--soft:#5d6862;--line:#dcdcd4;--go:#0f6b4f;--goink:#fff;--ok:#0f6b4f;--bad:#a8321f;--code:#efeee8}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#ecefeb;--soft:#a3aea8;--line:#343d38;--go:#58c79f;--goink:#0c1a14;--ok:#58c79f;--bad:#ff9a86;--code:#121614}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+p{margin:0 0 12px}.soft{color:var(--soft)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+section>button.head{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:16px 18px;cursor:pointer;font-weight:600}
+section>button.head:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.mark{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px}
+.done .mark{background:var(--ok);border-color:var(--ok);color:var(--goink)}
+.head small{margin-left:auto;font-weight:400;color:var(--soft)}
+.body{padding:0 18px 18px 56px}section:not(.open) .body{display:none}
+button.go,button.alt{font:inherit;font-weight:600;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--go);background:var(--go);color:var(--goink);margin:4px 8px 4px 0}
+button.alt{background:none;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.55;cursor:wait}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.choice button{font:inherit;color:inherit;text-align:left;background:none;border:2px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
+.choice button[aria-pressed=true]{border-color:var(--go)}.choice b{display:block}
+ul{list-style:none;padding:0;margin:0 0 12px}li{padding:4px 0}li span{display:inline-block;width:24px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+pre{background:var(--code);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0 0 6px}
+#msg{position:sticky;top:0;z-index:1;margin-top:16px;padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+#msg:empty{display:none}#msg.bad{border-color:var(--bad);color:var(--bad)}
+@media(max-width:520px){.choice{grid-template-columns:1fr}.body{padding-left:18px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Set up Media Gen</h1>
+<p class="soft">Lets your AI agent make images and clips with your own account. Setup is free: nothing here generates or spends credits.</p>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="steps"></div>
+</main>
+<script>
+const KEY=new URLSearchParams(location.search).get('key');
+const NAMES={flow:'Google Flow',vizcom:'Vizcom'};
+let S=null,signed=null,links=false,finished='',open=null,busy='';
+const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==='on')e.onclick=v;else if(n==='cls')e.className=v;else if(v===true)e.setAttribute(n,'');else if(v!==false&&v!=null)e.setAttribute(n,v)}e.append(...k.flat(Infinity).filter(x=>x!=null));return e};
+const say=(t,bad)=>{const m=document.getElementById('msg');m.textContent=t||'';m.className=bad?'bad':''};
+async function post(name,data,wait){
+  if(busy)return null;busy=name;if(wait)say(wait);draw();
+  let r;try{r=await(await fetch('/'+name,{method:'POST',headers:{'X-Setup-Key':KEY},body:JSON.stringify(data||{})})).json()}
+  catch{r={error:'Setup is not running any more. Open it with the start file again.'}}
+  busy='';if(r.state)S=r.state;if(r.error)say(r.error,true);else if(wait)say('');draw();return r.error?null:r}
+const go=(t,on,alt)=>$('button',{cls:alt?'alt':'go',on,disabled:!!busy},t);
+const copy=text=>[$('pre',{},text),go('Copy',async e=>{const b=e.target;await navigator.clipboard.writeText(text);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},true)];
+const ready=()=>S.python_ok&&S.browser&&S.harness;
+function agent(){const{python,server}=S.agent,q=x=>'"'+x+'"';return[
+  $('p',{},$('b',{},'Claude Code: '),'run this once to use it in every folder. In this folder it already works.'),
+  copy(`claude mcp add media-gen --scope user -- ${q(python)} ${q(server)}`),
+  $('p',{style:'margin-top:16px'},$('b',{},'Claude Desktop, LM Studio, Cursor and other agents: '),'add this to their MCP settings.'),
+  copy(JSON.stringify({mcpServers:{'media-gen':{command:python,args:[server]}}},null,2))]}
+function steps(){
+  const viz=S.provider==='vizcom',n=NAMES[S.provider],tick=(ok,t)=>$('li',{},$('span',{'aria-hidden':'true'},ok?'✓':'✗'),t+(ok?'':' (missing)'));
+  const list=[
+  {id:'computer',t:'This computer',done:ready(),b:()=>[
+    $('ul',{},tick(S.python_ok,'Python '+S.python),tick(S.browser,'Chrome or Brave'),tick(S.harness,'Browser driver')),
+    !S.browser?$('p',{},'Install Google Chrome, then check again.'):null,
+    !S.harness&&!S.uv?[$('p',{},'First install uv, a free tool that installs the driver. Paste this into a terminal:'),copy(S.windows?'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"':'curl -LsSf https://astral.sh/uv/install.sh | sh')]:null,
+    !S.harness&&S.uv?go('Install browser driver',()=>post('install',{},'Installing. This can take a few minutes.')):null,
+    go('Check again',()=>post('state',{},'Checking…'),true)]},
+  {id:'service',t:'Choose a service',note:n,done:chosen,b:()=>[
+    $('div',{cls:'choice'},[['flow','Images are free with a Google AI Pro or Ultra plan. Clips use Flow credits.'],['vizcom','Images and clips both use Vizcom credits. You approve each price first.']].map(([k,d])=>
+      $('button',{'aria-pressed':String(S.picked&&S.provider===k),disabled:!!busy,on:async()=>{if((S.picked&&k===S.provider)||await post('provider',{provider:k},'Switching…')){if(k!==was){signed=null;links=false;finished=''}was=k;chosen=true;next()}}},$('b',{},NAMES[k]),d))),
+    $('p',{cls:'soft'},'You can switch later by asking your agent.')]},
+  {id:'signin',t:'Sign in to '+n,done:signed===true,b:()=>[
+    $('p',{},'A separate browser window opens. Sign in there, wait for '+n+' to load, then close that window. Your password never passes through this page.'),
+    go('Open sign-in window',()=>post('signin',{},'Opening…').then(r=>r&&say('Sign in, close that window, then press "I signed in".')),signed===true),
+    go('I signed in',async()=>{const r=await post('check_signin',{},'Checking your sign-in…');if(r){signed=r.signed_in;if(signed)next();else{say('Not signed in yet. Open the window and sign in first.',true);draw()}}},true)]}];
+  if(viz)list.push({id:'links',t:'Connect your Vizcom files',done:links||!S.missing.length,b:()=>[
+    $('p',{},'Vizcom needs two files to work in. Create them once, then paste their links. Everything else is found for you.'),
+    $('p',{},$('b',{},'Image file: '),'add a blank image and connect a Modify block to it.'),
+    $('p',{},$('b',{},'Video file: '),'add an image, connect an Animate block, and set it to Custom.'),
+    $('label',{for:'li'},'Image file link'),$('input',{id:'li',value:draft.image??S.links.image,placeholder:'https://app.vizcom.com/workbench/…'}),
+    $('label',{for:'lv'},'Video file link'),$('input',{id:'lv',value:draft.video??S.links.video,placeholder:'https://app.vizcom.com/workbench/…'}),
+    $('p',{}),go('Check and save',async()=>{draft={image:li.value,video:lv.value};const r=await post('links',draft,'Opening both files…');if(r){links=true;draft={};next();say(`Connected "${r.found.image}" and "${r.found.video}".`)}})]});
+  list.push({id:'agent',t:'Connect your AI agent',done:!!finished,b:()=>[agent(),$('p',{style:'margin-top:16px'}),
+    go(finished?'Check again':'Finish setup',async()=>{const r=await post('finish',{},'Running a last free check…');if(r){finished=r.credits;draw();say('')}}),
+    finished?[$('p',{},$('b',{},'Ready. '),finished),$('p',{},'Restart your agent, then ask: "Make a realistic image of a penguin in a car."'),
+      go('Close setup',async()=>{await post('quit');document.querySelector('main').replaceChildren($('h1',{},'Setup is closed'),$('p',{},'You can close this tab.'))},true)]:null]});
+  return list}
+let chosen=false,was=null,draft={};
+function next(){open=null;draw()}
+function draw(){if(!S)return;
+  for(const[i,k]of[['li','image'],['lv','video']]){const e=document.getElementById(i);if(e)draft[k]=e.value}
+  const L=steps(),cur=open||(L.find(s=>!s.done)||L.at(-1)).id;
+  document.getElementById('steps').replaceChildren(...L.map((s,i)=>$('section',{cls:(s.done?'done ':'')+(s.id===cur?'open':'')},
+    $('button',{cls:'head','aria-expanded':String(s.id===cur),on:()=>{open=s.id;draw()}},$('span',{cls:'mark','aria-hidden':'true'},s.done?'✓':String(i+1)),s.t,$('small',{},s.done?(s.note||'Done'):'')),
+    $('div',{cls:'body'},s.id===cur?s.b():[]))))}
+post('state').then(r=>{if(r){was=S.provider;draw()}});
+</script>
+</body>
+</html>
