@@ -210,7 +210,9 @@ This software is provided **AS IS**, without warranty of any kind, to the extent
 
 Copyright (c) 2026 Moji.
 
-The original project code and documentation are licensed under the **GNU General Public License, version 3 only (GPL-3.0-only)**. You may use, study, modify, and redistribute this project in accordance with that license. When distributing modified versions, retain applicable copyright notices and comply with the GPL's corresponding source code and licensing requirements.
+The original project code and documentation are licensed under the **MIT License**. You may use, modify, redistribute, and commercially integrate the project, provided you keep the copyright and license notices in copies or substantial portions of the software.
+
+Earlier versions distributed under GPL-3.0-only remain available under their original license terms.
 
 See the [LICENSE](LICENSE) file for the complete license text.
 
