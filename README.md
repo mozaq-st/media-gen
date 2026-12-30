@@ -1,8 +1,14 @@
-# Media Gen
+# Media Gen — Vizcom MCP
 
-**Ask your AI agent for an image or a short clip, and it makes it with your own Vizcom account.** Prefer Google Flow? Choose that instead, or keep both and switch.
+**Image and video generation for Claude, GPT-powered agents and local AI models.**
 
-Media Gen is an MCP server for Claude Code, Claude Desktop, Cursor, LM Studio and other agents that support MCP. It needs no API key: it works in a separate Chrome window that you sign in to once.
+Media Gen is an unofficial **Vizcom MCP server** that gives your AI agent tools to generate, refine and animate images through your own Vizcom account. It also supports Google Flow as an alternative generation provider. Switch between the two whenever you want.
+
+- **Claude:** Use Claude Code or Claude Desktop to generate images and video directly from a conversation.
+- **GPT-powered agents:** Connect a GPT-based client that supports local (stdio) MCP servers.
+- **Local models:** Give a tool-capable local LLM image and video generation through an MCP host such as LM Studio, Cursor or another compatible agent.
+
+No separate Vizcom or Google Flow API key is needed. Media generation uses your signed-in account in a dedicated Chrome profile; service plan limits and credits still apply. The model or agent client may have its own requirements.
 
 | Still: Vizcom Standard, 1K, 4 credits | The same still animated: Vizcom Fast, 5 seconds, 55 credits |
 |---|---|
