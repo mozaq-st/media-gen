@@ -30,7 +30,7 @@ You need:
 
 Then:
 
-1. Download this repository (**Code > Download ZIP**, then unzip) or clone it. Put it somewhere it can stay, because your agent runs it from there.
+1. Download **`media-gen.zip`** from the [latest release](https://github.com/mozaq-st/media-gen/releases/latest) and unzip it, or clone the repository if you want the source. Put it somewhere it can stay, because your agent runs it from there.
 2. If you use Vizcom, [prepare two files](#prepare-vizcom).
 3. Open **`Setup.bat`** on Windows or **`Setup.command`** on a Mac, and follow the page.
 4. Restart your agent.
