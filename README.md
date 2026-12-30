@@ -212,8 +212,6 @@ Copyright (c) 2026 Moji.
 
 The original project code and documentation are licensed under the **MIT License**. You may use, modify, redistribute, and commercially integrate the project, provided you keep the copyright and license notices in copies or substantial portions of the software.
 
-Earlier versions distributed under GPL-3.0-only remain available under their original license terms.
-
 See the [LICENSE](LICENSE) file for the complete license text.
 
 Third-party libraries, services, names, trademarks, and other third-party materials remain subject to their respective rights and terms. The project's license does not grant permission to access or automate third-party services in violation of their applicable terms.
